@@ -24,7 +24,9 @@ def run(args,name):
 signature=run([tools/'apksigner','verify','--verbose','--print-certs','--min-sdk-version','23',apk],'apksigner-verify')
 assert re.search(r'Verified using v1 scheme[^\n]*true',signature) and re.search(r'Verified using v2 scheme[^\n]*true',signature),'v1 and v2 required'
 run([tools/'zipalign','-c','-p','-v','4',apk],'zipalign-check')
-cert=re.search(r'Signer #1 certificate SHA-256 digest: ([0-9a-fA-F]+)',signature);assert cert
+cert=re.search(r'(?:Signer #1|V2 Signer):? certificate SHA-256 digest:\s*([0-9a-fA-F]{64})',signature);assert cert,'certificate digest missing in SDK output'
 assert cert.group(1).lower()=='9dee4ae6e83e646e7ef28eb03a80bb15c867d4825daeff6facfb839e1fcce7bc'
-report={'success':True,'verified_existing_local_copy':True,'sha256':digest(signed),'bytes':len(signed),'certificate_sha256':cert.group(1).lower(),'signature_v1':True,'signature_v2':True,'zipalign':True,'min_sdk':23,'build_tools':tools.name,'workflow_run_id':os.environ.get('GITHUB_RUN_ID'),'no_runtime_test':True}
+permissions=run([tools/'aapt','dump','permissions',apk],'aapt-permissions');assert 'android.permission.INTERNET' not in permissions
+run([tools/'aapt','dump','badging',apk],'aapt-badging')
+report={'success':True,'verified_existing_local_copy':True,'sha256':digest(signed),'bytes':len(signed),'certificate_sha256':cert.group(1).lower(),'signature_v1':True,'signature_v2':True,'zipalign':True,'no_network_permission':True,'min_sdk':23,'build_tools':tools.name,'workflow_run_id':os.environ.get('GITHUB_RUN_ID'),'no_runtime_test':True}
 (O/'final-verification.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2),flush=True)
