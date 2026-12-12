@@ -14,6 +14,7 @@ on:
         required: true
 permissions:
   contents: read
+  issues: write
 jobs:
   package:
     runs-on: ubuntu-24.04
@@ -39,7 +40,12 @@ jobs:
           path: output/*.enc
           if-no-files-found: ignore
           retention-days: 1
-      - name: Publish non-sensitive build report
+      - name: Return non-sensitive result manifest
         if: always()
-        run: |
-          if [ -f output/report.json ]; then cat output/report.json; fi
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.existsSync('output/report.json') ? fs.readFileSync('output/report.json','utf8') : '{"error":"bootstrap did not emit report"}';
+            console.log(report);
+            await github.rest.issues.create({owner: context.repo.owner, repo: context.repo.repo, title: 'Build result '+context.runId, body: '```json\n'+report+'\n```'});
