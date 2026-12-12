@@ -1,0 +1,12 @@
+{
+  "base_url":"https://raw.githubusercontent.com/xiaohuoche1/deepal-ui-android-builder/main/encrypted-results/48949426345.enc",
+  "base_encrypted_sha256":"d1f67558b00682e0d3f2f902e4364ec124637a8581190134d81c5a6def977860",
+  "base_apk":"DeepalUI_1.0.0_unsigned.apk",
+  "base_apk_sha256":"cd4b00375b4905d74f35946a2a02f6fba21055a7b4d640c89956f6b93aca760e",
+  "final_sha256":"e2953bc28ec247782d2215cfe6a2215b22f18346fbc9b36a524b377d2a74ccb4",
+  "final_bytes":10392244,
+  "delta_sha256":"3f796b3c22edc809e6c1a38f4afdbdc5277b21c59ed4ad38fd13940ab8a19c1",
+  "delta_url":"https://raw.githubusercontent.com/xiaohuoche1/deepal-ui-android-builder/main/encrypted-results/verify-delta.enc",
+  "delta_bytes":15398,
+  "note":"This encrypted delta reconstructs the locally signed final APK byte-for-byte; private transport key is required. It is not an APK or a public source payload."
+}
