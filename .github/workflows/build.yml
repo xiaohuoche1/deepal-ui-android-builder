@@ -9,11 +9,11 @@ on:
         description: SHA256 of encrypted payload
         required: true
       operation:
-        description: build or verify
+        description: build, smoke or verify
         default: build
         required: true
 permissions:
-  contents: read
+  contents: write
   issues: write
 jobs:
   package:
@@ -46,6 +46,11 @@ jobs:
         with:
           script: |
             const fs = require('fs');
-            const report = fs.existsSync('output/report.json') ? fs.readFileSync('output/report.json','utf8') : '{"error":"bootstrap did not emit report"}';
-            console.log(report);
-            await github.rest.issues.create({owner: context.repo.owner, repo: context.repo.repo, title: 'Build result '+context.runId, body: '```json\n'+report+'\n```'});
+            const report = fs.existsSync('output/report.json') ? JSON.parse(fs.readFileSync('output/report.json','utf8')) : {error:'bootstrap did not emit report'};
+            if (fs.existsSync('output/android-result.enc')) {
+              const path = 'encrypted-results/'+context.runId+'.enc';
+              await github.rest.repos.createOrUpdateFileContents({owner:context.repo.owner,repo:context.repo.repo,path,message:'Encrypted build result '+context.runId,content:fs.readFileSync('output/android-result.enc').toString('base64')});
+              report.result_url='https://raw.githubusercontent.com/'+context.repo.owner+'/'+context.repo.repo+'/main/'+path;
+            }
+            console.log(JSON.stringify(report));
+            await github.rest.issues.create({owner: context.repo.owner, repo: context.repo.repo, title: 'Build result '+context.runId, body: '```json\n'+JSON.stringify(report,null,2)+'\n```'});
