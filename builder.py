@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Private build bootstrap; transport secret is never logged."""
-import base64,hashlib,json,os,pathlib,subprocess,sys,urllib.request,zipfile,io,traceback
+"""Hash-checked encrypted build; no signing keys are used on this runner."""
+import base64,hashlib,json,os,pathlib,subprocess,sys,urllib.request,zipfile,io
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-root=pathlib.Path.cwd();out=root/'output';out.mkdir(exist_ok=True)
-report={};code=1
+root=pathlib.Path.cwd();out=root/'output';out.mkdir(exist_ok=True);report={};code=1
 try:
-    key=base64.b64decode(os.environ['TRANSPORT_KEY']);url=os.environ['PAYLOAD_URL']
-    data=urllib.request.urlopen(url,timeout=120).read()
+    key=base64.b64decode(os.environ['TRANSPORT_KEY'])
+    data=urllib.request.urlopen(os.environ['PAYLOAD_URL'],timeout=180).read()
     assert hashlib.sha256(data).hexdigest()==os.environ['PAYLOAD_SHA256'],'payload hash mismatch'
     assert data[:10]==b'DEEPALENC1','bad encryption format'
     raw=AESGCM(key).decrypt(data[10:22],data[22:],None)
@@ -24,14 +23,7 @@ try:
         for p in sorted((work/'result').rglob('*')):
             if p.is_file():z.write(p,str(p.relative_to(work/'result')))
     nonce=os.urandom(12);cipher=b'DEEPALENC1'+nonce+AESGCM(key).encrypt(nonce,result.getvalue(),None)
-    target=out/'android-result.enc';target.write_bytes(cipher)
+    (out/'android-result.enc').write_bytes(cipher)
     report['result_sha256']=hashlib.sha256(cipher).hexdigest();report['result_bytes']=len(cipher)
-    p=subprocess.run(['curl','--http1.1','--retry','2','--max-time','120','--fail','--silent','--show-error','-F','reqtype=fileupload','-F','time=1h','-F','fileToUpload=@'+str(target),'https://litterbox.catbox.moe/resources/internals/api.php'],capture_output=True,text=True)
-    if p.returncode==0 and p.stdout.strip().startswith('https://litter.catbox.moe/'):
-        report['result_url']=p.stdout.strip()
-    else:report['upload_error']='temporary encrypted result relay failed; use private artifact'
-except Exception as e:
-    report['error']=type(e).__name__+': '+str(e)
-(out/'report.json').write_text(json.dumps(report,indent=2))
-print('BUILD_REPORT '+json.dumps(report),flush=True)
-sys.exit(code)
+except Exception as e:report['error']=type(e).__name__+': '+str(e)
+(out/'report.json').write_text(json.dumps(report,indent=2));print('BUILD_REPORT '+json.dumps(report),flush=True);sys.exit(code)
