@@ -1,0 +1,45 @@
+name: Build and verify local Android interface
+on:
+  workflow_dispatch:
+    inputs:
+      payload_url:
+        description: Encrypted temporary payload URL
+        required: true
+      payload_sha256:
+        description: SHA256 of encrypted payload
+        required: true
+      operation:
+        description: build or verify
+        default: build
+        required: true
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      TRANSPORT_KEY: ${{ secrets.TRANSPORT_KEY }}
+      PAYLOAD_URL: ${{ inputs.payload_url }}
+      PAYLOAD_SHA256: ${{ inputs.payload_sha256 }}
+      OPERATION: ${{ inputs.operation }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile or verify encrypted input
+        run: python3 builder.py
+      - name: Publish encrypted result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-android-result
+          path: output/*.enc
+          if-no-files-found: ignore
+          retention-days: 1
+      - name: Publish non-sensitive build report
+        if: always()
+        run: |
+          if [ -f output/report.json ]; then cat output/report.json; fi
